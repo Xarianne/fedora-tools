@@ -1,8 +1,8 @@
 # Fedora Tools
 
-A personal collection of Fedora rpms. COPR available: https://copr.fedorainfracloud.org/coprs/xariann/tools/
+Fedora tools developed for personal use.
 
-This has my own toolsand also serves as a staging repo for other useful third-party tools I packaged, which didn't have a rpm home.
+COPR available: https://copr.fedorainfracloud.org/coprs/xariann/tools/
 
 ## Fedora Update [![Copr build status](https://copr.fedorainfracloud.org/coprs/xariann/tools/package/fedora-update/status_image/last_build.png)](https://copr.fedorainfracloud.org/coprs/xariann/tools/package/fedora-update/)
 Emulates arch-update by updating your system, then cleans up old dependencies and cache. Once installed enable the systemd service for the system tray icon:
