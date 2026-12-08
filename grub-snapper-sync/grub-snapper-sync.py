@@ -26,10 +26,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable, Optional
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 
 DEFAULT_CONFIG_PATH = Path("/etc/grub-snapper-sync.conf")
 HASH_CHUNK_SIZE = 1024 * 1024  # 1 MiB
@@ -232,7 +232,7 @@ def detect_snapshots_subvol(cfg: Config) -> str:
     )
 
 
-def detect_boot_uuid(boot_dir: Path) -> Optional[str]:
+def detect_boot_uuid(boot_dir: Path) -> str | None:
     """Detect filesystem UUID of /boot for GRUB `search --fs-uuid`."""
     if not shutil.which("findmnt"):
         return None
@@ -249,7 +249,7 @@ def find_snapshot_kernel(
     snapshot_id: int,
     snapshots_dir: Path,
     boot_dir: Path,
-) -> Optional[tuple[str, Path, Path]]:
+) -> tuple[str, Path, Path] | None:
     """
     Identify the newest kernel installed inside a snapshot that has a matching
     vmlinuz and initramfs currently present on /boot.
@@ -552,7 +552,7 @@ def _atomic_write_text(path: Path, content: str, mode: int = 0o644) -> None:
         raise
 
 
-def load_snapshot_meta(snap_boot_dir: Path) -> Optional[dict[str, str]]:
+def load_snapshot_meta(snap_boot_dir: Path) -> dict[str, str] | None:
     meta_path = snap_boot_dir / "meta.json"
     if not (
         meta_path.is_file()
@@ -574,7 +574,7 @@ def sync_snapshot(
     cfg: Config,
     *,
     dry_run: bool,
-) -> Optional[SyncedEntry]:
+) -> SyncedEntry | None:
     """
     Bind a single snapshot 1-to-1 with its kernel & initramfs via hardlinks.
     Already-synced snapshots are never overwritten to prevent initramfs drift.
@@ -746,7 +746,7 @@ def grub_boot_relpath(target: Path, boot_dir: Path) -> str:
 def render_snapshots_cfg(
     entries: list[SyncedEntry],
     snapshots_subvol: str,
-    boot_uuid: Optional[str],
+    boot_uuid: str | None,
     cfg: Config,
 ) -> str:
     """Render /boot/grub2/snapshots.cfg as a GRUB2 submenu."""
@@ -1007,7 +1007,7 @@ def perform_sync(cfg: Config, *, dry_run: bool = False) -> int:
         return 0
 
 
-def detect_booted_snapshot_id(cmdline: Optional[str] = None) -> Optional[int]:
+def detect_booted_snapshot_id(cmdline: str | None = None) -> int | None:
     """
     If the running system was booted from a Snapper snapshot (e.g.
     `rootflags=subvol=root/.snapshots/3/snapshot` or `subvol=@snapshots/3/snapshot`),
@@ -1032,9 +1032,9 @@ def detect_booted_snapshot_id(cmdline: Optional[str] = None) -> Optional[int]:
     return None
 
 
-def parse_fstab_root(fstab_path: Path = Path("/etc/fstab")) -> tuple[Optional[str], str]:
+def parse_fstab_root(fstab_path: Path = Path("/etc/fstab")) -> tuple[str | None, str]:
     """Return (btrfs_uuid, root_subvol) parsed from /etc/fstab's `/` entry."""
-    btrfs_uuid: Optional[str] = None
+    btrfs_uuid: str | None = None
     root_subvol = "root"
     if not fstab_path.is_file():
         return (btrfs_uuid, root_subvol)
@@ -1059,7 +1059,7 @@ def parse_fstab_root(fstab_path: Path = Path("/etc/fstab")) -> tuple[Optional[st
     return (btrfs_uuid, root_subvol)
 
 
-def _detect_btrfs_uuid_fallback() -> Optional[str]:
+def _detect_btrfs_uuid_fallback() -> str | None:
     """Fallback Btrfs UUID detection from /proc/cmdline `root=UUID=...`."""
     proc_cmdline = Path("/proc/cmdline")
     if proc_cmdline.is_file():
@@ -1223,7 +1223,7 @@ def promote_snapshot(
                 raise SyncError(f"Root subvolume '{root_subvol}' not found at Btrfs top-level.")
 
             # Locate snapshot #<snap_id> in either flat or nested layout
-            flat_candidate: Optional[Path] = None
+            flat_candidate: Path | None = None
             configured_subvol = (
                 cfg.snapshots_subvol.lstrip("/")
                 if cfg.snapshots_subvol and cfg.snapshots_subvol.lower() != "auto"
@@ -1383,7 +1383,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: Optional[list[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
 
